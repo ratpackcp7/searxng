@@ -1,0 +1,39 @@
+use_default_settings: true
+
+general:
+  debug: false
+  instance_name: "SearXNG"
+
+search:
+  formats:
+    - html
+    - json
+  default_lang: "en"
+
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 10.0
+
+server:
+  secret_key: "ca46e46cd51b529d4d391c238d901c77fafe04e9f826240f92d476d624ce89b0"
+  limiter: false
+  image_proxy: false
+
+valkey:
+  url: valkey://searxng-redis:6379/0
+
+engines:
+  - name: duckduckgo
+    disabled: true
+  - name: google
+    disabled: false
+    weight: 2
+  - name: bing
+    disabled: false
+    weight: 1.5
+  - name: brave
+    disabled: false
+  - name: duckduckgo images
+    disabled: true
+  - name: duckduckgo weather
+    disabled: true
