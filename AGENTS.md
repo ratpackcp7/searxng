@@ -1,38 +1,36 @@
+<!-- agents-md: v1 -->
 # AGENTS.md — SearXNG
 
-Self-hosted meta search engine. Aggregates results from multiple search engines.
+Self-hosted metasearch engine aggregating Google, Bing, and Brave results as HTML and JSON.
+
+Done means: `curl -s http://127.0.0.1:8080/healthz` returns ok and a test query returns results.
+
+## Related Projects
+
+| Project | Path | Via | Contract | You may |
+|---|---|---|---|---|
+| _(none)_ | — | — | — | — |
 
 ## Key Facts
-- **Port**: 127.0.0.1:8080 | **URL**: search.cp7.dev
-- **Compose**: `/home/chris/searxng/docker-compose.yml`
-- **Config**: `/home/chris/searxng/searxng/settings.yml`
-- **Restart**: `cd /home/chris/searxng && docker compose restart`
-- **Health**: `curl -s http://127.0.0.1:8080/healthz`
 
-## Components
-| Container | Image | Purpose |
-|-----------|-------|---------|
-| `searxng` | `searxng/searxng:latest` | Search engine (port 8080, 512MB limit) |
-| `searxng-redis` | `valkey/valkey:8-alpine` | Rate limiting + caching (128MB limit) |
+- **Port**: 127.0.0.1:8080 (verified listening) — restart with `docker compose restart` from this directory
+- **Compose**: `docker-compose.yml` — `searxng` (512MB cap) plus `searxng-redis` Valkey cache (128MB cap); SearXNG will not start without Valkey
+- **Config**: `searxng/settings.yml` — Google (weight 2), Bing (1.5), Brave enabled; DuckDuckGo disabled; limiter off; timeouts 5s/10s
+- **Containers**: `searxng` + `searxng-redis`; both have healthchecks and capped json-file logs
 
-## What Depends on It
-- **Firecrawl** — uses SearXNG as search backend for web_search tool
-- **Hermes Agent** — `web_search` tool routes through Firecrawl → SearXNG
-- **CP7 Dashboard** — Services tab shows SearXNG status
+## Go live
 
-## Engine Configuration (settings.yml)
-- **Enabled**: Google (weight 2), Bing (weight 1.5), Brave
-- **Disabled**: DuckDuckGo (CAPTCHA issues — see [searxng-ddg-captcha-fix skill])
-- **Timeout**: `request_timeout: 5.0s`, `max_request_timeout: 10.0s`
-- **Limiter**: disabled (single-user instance)
-- **Formats**: HTML + JSON
+Config changes need a container restart, not SIGHUP:
 
-## What Breaks If It Dies
-- `web_search` tool returns no results (agent can't search the web)
-- Dashboard services tab shows SearXNG as down
-- No impact on other services
+```bash
+docker compose restart
+```
+
+## Rules
+
+- Keep DuckDuckGo disabled until a throttling fix is proven — it gets CAPTCHA rate-limited when enabled.
 
 ## Gotchas
-- DuckDuckGo disabled due to CAPTCHA rate limiting — do not re-enable without testing
-- Valkey (Redis fork) required — SearXNG won't start without it
-- Config changes require container restart, not just SIGHUP
+
+- `SEARXNG_BASE_URL` and `SEARXNG_REDIS_URL` are set in `docker-compose.yml`, not in `searxng/settings.yml`.
+- The bundled secret in `searxng/settings.yml` is instance config, not a shared credential — do not reuse it elsewhere.
